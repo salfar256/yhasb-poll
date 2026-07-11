@@ -167,9 +167,9 @@
     } else if (q.type === "wordcloud") {
       const note = wcCounts[q.id]
         ? "✓ " + wcCounts[q.id] + " pendapat terkirim. Silakan tambah lagi jika ada."
-        : "Boleh mengirim beberapa kali — satu kata/frasa tiap kali.";
+        : "Boleh mengirim beberapa kali. Teks boleh panjang.";
       inner =
-        '<input id="wc" placeholder="Ketik satu kata / frasa singkat" maxlength="30">' +
+        '<textarea id="wc" rows="3" placeholder="Tulis pendapat Anda (boleh panjang)…"></textarea>' +
         '<button class="btn" style="width:100%;margin-top:10px" id="sendWc">Kirim</button>' +
         '<div id="wcNote" class="j-note">' + esc(note) + "</div>";
     } else if (q.type === "open") {
@@ -217,7 +217,8 @@
       const inp = document.getElementById("wc");
       const go = () => { const v = inp.value.trim(); if (v) submit(q, v); };
       document.getElementById("sendWc").onclick = go;
-      inp.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+      // Enter mengirim; Shift+Enter untuk baris baru (teks panjang)
+      inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); go(); } });
     } else if (q.type === "open") {
       document.getElementById("sendOp").onclick = () => {
         const v = document.getElementById("op").value.trim();

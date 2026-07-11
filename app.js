@@ -443,7 +443,10 @@ function updateCloud(container, resp){
   const seen = {};
   words.forEach(function(w){
     const key = w.text.toLowerCase(); seen[key]=true;
-    const size = 20 + Math.round(w.count/maxC*60);
+    // Ukuran lebih kecil; teks panjang otomatis mengecil agar tetap rapi & terbaca
+    const base = 16 + Math.round(w.count / maxC * 42);                 // 16..58 mengikuti frekuensi
+    const lenPenalty = Math.min(30, Math.max(0, w.text.length - 16));  // makin panjang, makin kecil
+    const size = Math.max(13, base - lenPenalty);
     let el = cache[key];
     if(!el){
       el = container.ownerDocument.createElement("span");
