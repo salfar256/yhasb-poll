@@ -161,10 +161,10 @@ label{font-weight:600;font-size:.9rem;color:var(--green-dark);display:block;marg
 .joinbox-count{color:var(--muted);margin-top:6px;font-size:.9rem}
 .joinbox-qr{line-height:0}
 .joinbox-qr img,.joinbox-qr canvas{display:block}
-/* pojok kanan bawah saat pertanyaan aktif */
-.scr-q .joinbox{position:absolute;right:16px;bottom:16px;padding:8px 12px;gap:10px}
-.scr-q .joinbox-label{font-size:.75rem}
-.scr-q .joinbox-code{font-size:.8rem}
+/* strip ramping di bawah saat pertanyaan aktif (tidak menutupi hasil) */
+.scr-q .joinbox{margin-top:16px;align-self:center;padding:8px 16px;gap:14px;flex:0 0 auto}
+.scr-q .joinbox-label{font-size:.8rem}
+.scr-q .joinbox-code{font-size:.85rem}
 .scr-q .joinbox-count{display:none}
 
 /* pertanyaan */

@@ -10,6 +10,7 @@
   let roomInfo = null;
   let questions = [];
   const answered = {};    // qid -> true (jawaban terkunci)
+  const wcCounts = {};    // qid -> jumlah pendapat yang sudah dikirim (khusus word cloud)
   let tickTimer = null;
   let expiredHandledFor = null;
 
@@ -154,10 +155,13 @@
         ).join("") + "</div>" +
         '<button class="btn gold" style="width:100%;margin-top:10px" id="sendScale" disabled>Kirim</button>';
     } else if (q.type === "wordcloud") {
+      const note = wcCounts[q.id]
+        ? "✓ " + wcCounts[q.id] + " pendapat terkirim. Silakan tambah lagi jika ada."
+        : "Boleh mengirim beberapa kali — satu kata/frasa tiap kali.";
       inner =
         '<input id="wc" placeholder="Ketik satu kata / frasa singkat" maxlength="30">' +
         '<button class="btn" style="width:100%;margin-top:10px" id="sendWc">Kirim</button>' +
-        '<div class="j-note">Boleh mengetik singkat, mis. "Semangat", "Disiplin".</div>';
+        '<div id="wcNote" class="j-note">' + esc(note) + "</div>";
     } else if (q.type === "open") {
       inner =
         '<textarea id="op" rows="4" placeholder="Tulis jawaban / pendapat Anda…" maxlength="240"></textarea>' +
@@ -210,6 +214,16 @@
   }
 
   function submit(q, value) {
+    if (q.type === "wordcloud") {
+      // Boleh kirim berapa pun: tiap pendapat menjadi entri baru (pakai push), tidak dikunci
+      db.ref("rooms/" + code + "/responses/" + q.id).push({ v: value, name: me.name, ts: Date.now() });
+      wcCounts[q.id] = (wcCounts[q.id] || 0) + 1;
+      const inp = document.getElementById("wc");
+      if (inp) { inp.value = ""; inp.focus(); }
+      const note = document.getElementById("wcNote");
+      if (note) note.textContent = "✓ " + wcCounts[q.id] + " pendapat terkirim. Silakan tambah lagi jika ada.";
+      return;
+    }
     db.ref("rooms/" + code + "/responses/" + q.id + "/" + me.pid).set({
       v: value, name: me.name, ts: Date.now()
     });

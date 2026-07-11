@@ -228,9 +228,9 @@
   }
 
   /* ================= Form tambah/ubah ================= */
-  function resetForm() {
+  function resetForm(keepType) {
     editingId = null;
-    form = { type: "poll", title: "", options: ["", ""], correct: 0, max: 5 };
+    form = { type: keepType || "poll", title: "", options: ["", ""], correct: 0, max: 5 };
   }
 
   function startEdit(id) {
@@ -342,7 +342,7 @@
       data.order = Date.now();
       db.ref("rooms/" + code + "/questions").push(data);
     }
-    resetForm();
+    resetForm(data.type); // pertahankan tipe agar mudah menambah pertanyaan sejenis berturut-turut
     renderForm();
   }
 
