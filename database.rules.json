@@ -1,0 +1,14 @@
+{
+  "rules": {
+    "rooms": {
+      ".read": true,
+      ".write": true,
+      "$room": {
+        "info":         { ".validate": true },
+        "questions":    { ".validate": true },
+        "responses":    { ".validate": true },
+        "participants": { ".validate": true }
+      }
+    }
+  }
+}

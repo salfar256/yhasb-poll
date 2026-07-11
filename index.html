@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YHASB Poll — Interaktif</title>
+<link rel="icon" href="logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <img src="logo.png" alt="Logo YHASB">
+      <h1>YHASB Poll</h1>
+      <p>Polling &middot; Kuis &middot; Jejak Pendapat &middot; Interaktif — Yayasan Haji Agus Salim Bogor</p>
+    </div>
+
+    <div class="roles">
+      <a class="role card-box" href="admin.html">
+        <span class="em">🎛️</span>
+        <h3>Presenter</h3>
+        <p>Buat sesi, susun pertanyaan, kelola & tampilkan hasil di layar utama.</p>
+        <span class="btn" style="margin-top:6px">Buat / Kelola Sesi</span>
+      </a>
+      <a class="role card-box" href="join.html">
+        <span class="em">📱</span>
+        <h3>Peserta</h3>
+        <p>Bergabung ke sesi lewat kode, tautan undangan, atau pindai QR.</p>
+        <span class="btn gold" style="margin-top:6px">Gabung Sesi</span>
+      </a>
+    </div>
+
+    <div class="joinrow">
+      <input id="code" placeholder="Punya kode? Ketik di sini (mis. AB3K9Q)" maxlength="8"
+             style="text-transform:uppercase;letter-spacing:2px">
+      <button class="btn" onclick="go()">Masuk</button>
+    </div>
+
+    <div class="footer">
+      Hanya peserta yang menerima tautan undangan / QR yang dapat bergabung.<br>
+      &copy; Yayasan Haji Agus Salim Bogor
+    </div>
+  </div>
+
+  <script>
+    function go(){
+      var c = document.getElementById('code').value.trim().toUpperCase();
+      if(!c){ document.getElementById('code').focus(); return; }
+      location.href = 'join.html?s=' + encodeURIComponent(c);
+    }
+    document.getElementById('code').addEventListener('keydown', function(e){
+      if(e.key === 'Enter') go();
+    });
+  </script>
+</body>
+</html>
