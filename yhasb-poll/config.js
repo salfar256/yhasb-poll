@@ -1,16 +1,15 @@
 /* =====================================================================
-   config.js — KONFIGURASI FIREBASE
+   config.js — KONFIGURASI FIREBASE (sudah terisi untuk proyek yhasb-poll)
    ---------------------------------------------------------------------
-   GANTI nilai di bawah ini dengan konfigurasi proyek Firebase Anda.
-   Cara mendapatkannya dijelaskan di README.md (langkah 1).
-   Yang WAJIB ada: apiKey, authDomain, databaseURL, projectId.
+   Aplikasi memakai Firebase SDK "compat", jadi cukup objek di bawah ini.
+   Proses initializeApp() dilakukan otomatis di app.js — tidak perlu import.
    ===================================================================== */
 const firebaseConfig = {
-  apiKey:            "MASUKKAN_API_KEY_ANDA",
-  authDomain:        "NAMA-PROYEK.firebaseapp.com",
-  databaseURL:       "https://NAMA-PROYEK-default-rtdb.firebaseio.com",
-  projectId:         "NAMA-PROYEK",
-  storageBucket:     "NAMA-PROYEK.appspot.com",
-  messagingSenderId: "000000000000",
-  appId:             "1:000000000000:web:xxxxxxxxxxxx"
+  apiKey:            "AIzaSyCxTJCDFvFScWs_Sj16KZZjdYwKQBo6yLw",
+  authDomain:        "yhasb-poll.firebaseapp.com",
+  databaseURL:       "https://yhasb-poll-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:         "yhasb-poll",
+  storageBucket:     "yhasb-poll.firebasestorage.app",
+  messagingSenderId: "80431207513",
+  appId:             "1:80431207513:web:0cb5b5fa8cf856aa21cd48"
 };
