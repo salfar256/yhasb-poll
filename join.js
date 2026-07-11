@@ -81,6 +81,16 @@
     // pastikan peserta tercatat (mis. data lokal ada tapi belum di server)
     db.ref("rooms/" + code + "/participants/" + me.pid).update({ name: me.name, ts: Date.now() });
 
+    // tampilkan identitas + tombol keluar
+    const hdr = document.getElementById("joinHeader");
+    if (hdr) {
+      hdr.innerHTML =
+        '<div class="join-user"><span>👤 ' + esc(me.name) + "</span>" +
+        '<button class="btn ghost sm" id="btnExit">Keluar</button></div>';
+      const bx = document.getElementById("btnExit");
+      if (bx) bx.onclick = doExit;
+    }
+
     // muat jawaban yang sudah terkunci dari penyimpanan lokal
     const savedAns = lsGet("yhasb_answered_" + code, {});
     Object.keys(savedAns).forEach(qid => answered[qid] = true);
@@ -172,10 +182,13 @@
       ? '<div id="jTimer" class="j-timer">⏱ ' + Math.max(0, Math.ceil((roomInfo.timerEnds - Date.now()) / 1000)) + " dtk</div>"
       : "";
 
+    const imgHtml = q.image ? '<img class="j-qimg" src="' + q.image + '" alt="">' : "";
+
     stage.innerHTML =
       '<div class="join-card card-box">' +
         '<div class="j-qtype">' + esc(t) + "</div>" +
         '<div class="j-qtitle">' + esc(q.title || "") + "</div>" +
+        imgHtml +
         timerHtml +
         inner +
       "</div>";
@@ -215,8 +228,8 @@
 
   function submit(q, value) {
     if (q.type === "wordcloud") {
-      // Boleh kirim berapa pun: tiap pendapat menjadi entri baru (pakai push), tidak dikunci
-      db.ref("rooms/" + code + "/responses/" + q.id).push({ v: value, name: me.name, ts: Date.now() });
+      // Jejak pendapat bersifat anonim: tidak menyertakan nama peserta. Boleh kirim berapa pun.
+      db.ref("rooms/" + code + "/responses/" + q.id).push({ v: value, ts: Date.now() });
       wcCounts[q.id] = (wcCounts[q.id] || 0) + 1;
       const inp = document.getElementById("wc");
       if (inp) { inp.value = ""; inp.focus(); }
@@ -232,6 +245,17 @@
     saved[q.id] = true;
     lsSet("yhasb_answered_" + code, saved);
     render();
+  }
+
+  /* ---------- Keluar dari sesi ---------- */
+  function doExit() {
+    if (!confirm("Keluar dari sesi? Anda bisa bergabung lagi kapan saja dengan nama yang sama atau berbeda.")) return;
+    try { db.ref("rooms/" + code + "/participants/" + me.pid).remove(); } catch (e) {}
+    try {
+      localStorage.removeItem("yhasb_join_" + code);
+      localStorage.removeItem("yhasb_answered_" + code);
+    } catch (e) {}
+    location.reload();
   }
 
   /* ---------- Util tampilan ---------- */

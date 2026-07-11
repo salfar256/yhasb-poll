@@ -72,9 +72,12 @@ Selesai. 🎉
 6. Klik sebuah pertanyaan untuk menampilkannya; pakai **Mulai / Berikutnya** untuk berpindah, **Sembunyikan/Tampilkan Hasil**, dan **Papan Skor** untuk kuis.
 7. **Timer** (opsional): saat sebuah pertanyaan tampil, tekan **15s / 30s / 60s** untuk memberi hitung mundur. Hasil otomatis terbuka begitu waktu habis, dan peserta yang belum menjawab akan terkunci. Tekan **Stop** untuk membatalkan timer.
 8. **Ekspor Excel**: kapan saja, tekan **⬇️ Ekspor Excel** di kotak "Undang Peserta" untuk mengunduh seluruh hasil sesi (ringkasan, rincian tiap pertanyaan, daftar peserta, dan papan skor) sebagai berkas `.xlsx` — cocok untuk dokumentasi rapat.
+9. **Gambar pada pertanyaan**: saat membuat pertanyaan Polling/Kuis, ada bagian **Gambar (opsional)** untuk mengunggah gambar (otomatis dikecilkan). Gambar tampil di layar utama dan di HP peserta.
+10. **Kuis**: untuk pertanyaan kuis, hasil (dan jawaban benar) **disembunyikan otomatis** saat ditampilkan; tekan **👁️ Tampilkan Hasil** atau pakai **Timer** untuk membukanya.
 
 **Peserta**
-- Pindai QR atau buka tautan undangan → isi nama → jawab pertanyaan yang aktif dari HP masing-masing.
+- Pindai QR atau buka tautan undangan → **ketik nama sendiri** → jawab pertanyaan yang aktif dari HP masing-masing. Tersedia tombol **Keluar** untuk meninggalkan sesi (mis. agar perangkat dipakai peserta lain).
+- **Jejak pendapat** bersifat **anonim** (tanpa nama) dan peserta boleh mengirim **beberapa** pendapat.
 
 ---
 

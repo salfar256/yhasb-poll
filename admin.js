@@ -230,7 +230,30 @@
   /* ================= Form tambah/ubah ================= */
   function resetForm(keepType) {
     editingId = null;
-    form = { type: keepType || "poll", title: "", options: ["", ""], correct: 0, max: 5 };
+    form = { type: keepType || "poll", title: "", options: ["", ""], correct: 0, max: 5, image: null };
+  }
+
+  /* Kecilkan & kompres gambar di sisi klien agar hemat penyimpanan */
+  function resizeImage(file, maxDim, quality) {
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = function () {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = function () {
+          let w = img.width, h = img.height;
+          if (w >= h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+          const cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          cv.getContext("2d").drawImage(img, 0, 0, w, h);
+          resolve(cv.toDataURL("image/jpeg", quality || 0.7));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
   }
 
   function startEdit(id) {
@@ -242,7 +265,8 @@
       title: q.title || "",
       options: (q.options && q.options.slice()) || ["", ""],
       correct: typeof q.correct === "number" ? q.correct : 0,
-      max: q.max || 5
+      max: q.max || 5,
+      image: q.image || null
     };
     if (form.options.length < 2) form.options = ["", ""];
     renderForm();
@@ -267,7 +291,10 @@
             '<button class="iconbtn opt-del" data-i="' + i + '" title="Hapus">✕</button>' +
           "</div>"
         ).join("") + "</div>" +
-        '<button class="btn ghost sm" id="addOpt" type="button">+ Tambah pilihan</button>';
+        '<button class="btn ghost sm" id="addOpt" type="button">+ Tambah pilihan</button>' +
+        '<label style="margin-top:12px">Gambar (opsional)</label>' +
+        '<input type="file" id="imgIn" accept="image/*">' +
+        (form.image ? '<div class="img-prev"><img src="' + form.image + '"><button class="btn ghost sm" type="button" id="imgDel">🗑️ Hapus gambar</button></div>' : "");
     } else if (form.type === "scale") {
       extra =
         '<label>Nilai maksimum skala</label>' +
@@ -313,6 +340,17 @@
         r.onchange = e => { form.correct = +e.target.dataset.i; };
       });
       el("addOpt").onclick = () => { if (form.options.length < 8) { form.options.push(""); renderForm(); } };
+      const imgIn = el("imgIn");
+      if (imgIn) imgIn.onchange = e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        resizeImage(f, 900, 0.7).then(d => {
+          if (d.length > 900000) { alert("Gambar terlalu besar. Coba gambar yang lebih kecil atau sederhana."); return; }
+          form.image = d; renderForm();
+        }).catch(() => alert("Gagal membaca gambar."));
+      };
+      const imgDel = el("imgDel");
+      if (imgDel) imgDel.onclick = () => { form.image = null; renderForm(); };
     } else if (form.type === "scale") {
       el("maxSel").onchange = e => { form.max = +e.target.value; };
     }
@@ -332,6 +370,7 @@
       if (opts.length < 2) { alert("Isi minimal 2 pilihan."); return; }
       data.options = opts;
       if (form.type === "quiz") data.correct = Math.min(form.correct, opts.length - 1);
+      data.image = form.image || null;
     } else if (form.type === "scale") {
       data.max = form.max || 5;
     }
@@ -348,7 +387,9 @@
 
   /* ================= Panel kontrol ================= */
   function activate(qid) {
-    db.ref("rooms/" + code + "/info").update({ view: "question", activeQ: qid, timerEnds: null, showResults: true });
+    const q = questions.find(x => x.id === qid);
+    const hide = q && q.type === "quiz"; // kuis: hasil disembunyikan dulu sampai presenter membukanya
+    db.ref("rooms/" + code + "/info").update({ view: "question", activeQ: qid, timerEnds: null, showResults: !hide });
   }
 
   function renderControl() {

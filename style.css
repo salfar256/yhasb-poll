@@ -243,3 +243,27 @@ label{font-weight:600;font-size:.9rem;color:var(--green-dark);display:block;marg
 .present-topmini{position:fixed;top:10px;left:14px;display:flex;align-items:center;gap:8px;
   color:var(--green-dark);font-weight:700;opacity:.85}
 .present-topmini img{width:30px;height:30px;object-fit:contain}
+
+/* ===================== Animasi & elemen baru ===================== */
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.bump{animation:bump .35s ease}
+@keyframes pop{0%{opacity:0;transform:scale(.5)}100%{opacity:1;transform:scale(1)}}
+.pop{animation:pop .4s cubic-bezier(.2,.8,.3,1.25)}
+
+/* chip word cloud dengan latar warna (mudah dibedakan) */
+.cloud-chip{color:#fff;padding:.12em .55em;border-radius:12px;line-height:1.25;font-weight:700;
+  box-shadow:var(--shadow);display:inline-block}
+.cloud-chip sup{color:rgba(255,255,255,.9);font-size:.5em;margin-left:2px}
+
+/* gambar pada pertanyaan */
+.q-img{display:block;max-width:100%;max-height:34vh;object-fit:contain;border-radius:14px;
+  margin:0 auto 12px;box-shadow:var(--shadow)}
+.j-qimg{display:block;max-width:100%;max-height:38vh;object-fit:contain;border-radius:12px;margin:2px 0 14px}
+.img-prev{margin-top:8px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.img-prev img{max-width:100%;max-height:160px;border-radius:10px;border:1px solid var(--line)}
+
+/* bar identitas peserta + tombol keluar */
+.join-user{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:var(--green-light);border:1px solid var(--line);border-radius:12px;
+  padding:8px 12px;margin-bottom:10px}
+.join-user span{font-weight:600;color:var(--green-dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

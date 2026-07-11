@@ -232,171 +232,249 @@ function mountScreen(container, code, opts) {
   return function detach() { refs.forEach(r => r.off()); clearInterval(ticker); };
 }
 
-function renderScreenInto(container, code, state, opts) {
+function bump(el){
+  if(!el) return;
+  el.classList.remove("bump");
+  void el.offsetWidth;            // paksa reflow agar animasi dapat diputar ulang
+  el.classList.add("bump");
+}
+
+function hashStr(s){
+  let h = 0;
+  for(let i=0;i<s.length;i++){ h = (h*31 + s.charCodeAt(i)) | 0; }
+  return Math.abs(h);
+}
+
+function renderScreenInto(container, code, state, opts){
   const info = state.info;
-  if (!info) { container.innerHTML = '<div class="scr-msg">Memuat…</div>'; return; }
-
-  const nPart = Object.keys(state.participants || {}).length;
-  const link = joinUrl(code);
+  if(!info){ container.innerHTML='<div class="scr-msg">Memuat…</div>'; container.__sig=null; return; }
   const view = info.view || "lobby";
+  const link = joinUrl(code);
+  const nPart = Object.keys(state.participants||{}).length;
 
-  // Kartu "cara bergabung" (ditampilkan di lobi & pojok saat pertanyaan)
-  function joinBox(big) {
-    return (
-      '<div class="joinbox ' + (big ? "joinbox-big" : "") + '">' +
-        '<div class="joinbox-txt">' +
-          '<div class="joinbox-label">Pindai untuk bergabung</div>' +
-          '<div class="joinbox-code">Kode: <b>' + esc(code) + '</b></div>' +
-          '<div class="joinbox-count">👥 ' + nPart + ' peserta</div>' +
-        "</div>" +
-        '<div class="joinbox-qr" id="scrQR"></div>' +
-      "</div>"
-    );
-  }
+  if(view === "question"){ renderQuestionScreen(container, code, state, link); return; }
 
-  let html = "";
+  container.__sig = null; // reset agar shell pertanyaan dibangun ulang saat kembali
 
-  if (view === "lobby") {
-    html =
+  if(view === "lobby"){
+    container.innerHTML =
       '<div class="scr-lobby">' +
         '<img class="scr-logo" src="logo.png" alt="Logo">' +
-        '<h1 class="scr-title">' + esc(info.title || "Sesi YHASB") + "</h1>" +
+        '<h1 class="scr-title">' + esc(info.title || "Sesi YHASB") + '</h1>' +
         '<p class="scr-sub">Menunggu presenter memulai…</p>' +
-        joinBox(true) +
-      "</div>";
-    container.innerHTML = html;
+        '<div class="joinbox joinbox-big">' +
+          '<div class="joinbox-txt">' +
+            '<div class="joinbox-label">Pindai untuk bergabung</div>' +
+            '<div class="joinbox-code">Kode: <b>' + esc(code) + '</b></div>' +
+            '<div class="joinbox-count">👥 ' + nPart + ' peserta</div>' +
+          '</div>' +
+          '<div class="joinbox-qr" id="scrQR"></div>' +
+        '</div>' +
+      '</div>';
     const qrEl = container.querySelector("#scrQR");
-    if (qrEl) renderQR(qrEl, link, 300);
+    if(qrEl) renderQR(qrEl, link, 300);
     return;
   }
 
-  if (view === "ended") {
-    html =
+  if(view === "ended"){
+    container.innerHTML =
       '<div class="scr-lobby">' +
         '<img class="scr-logo" src="logo.png" alt="Logo">' +
         '<h1 class="scr-title">Terima kasih! 🙏</h1>' +
         '<p class="scr-sub">Sesi telah selesai.</p>' +
-      "</div>";
-    container.innerHTML = html;
+      '</div>';
     return;
   }
 
-  if (view === "leaderboard") {
+  if(view === "leaderboard"){
     const board = computeLeaderboard(state.questions, state.responses, state.participants);
-    html =
+    container.innerHTML =
       '<div class="scr-board">' +
         '<h1 class="scr-h1">🏆 Papan Skor</h1>' +
         '<div class="board-list">' +
-          (board.length ? board.slice(0, 10).map((row, i) =>
-            '<div class="board-row rank-' + (i + 1) + '">' +
-              '<span class="board-rank">' + (i + 1) + "</span>" +
-              '<span class="board-name">' + esc(row.name) + "</span>" +
-              '<span class="board-pts">' + row.points + " poin</span>" +
-            "</div>"
+          (board.length ? board.slice(0,10).map((row,i)=>
+            '<div class="board-row rank-' + (i+1) + '">' +
+              '<span class="board-rank">' + (i+1) + '</span>' +
+              '<span class="board-name">' + esc(row.name) + '</span>' +
+              '<span class="board-pts">' + row.points + ' poin</span>' +
+            '</div>'
           ).join("") : '<div class="scr-msg">Belum ada skor.</div>') +
-        "</div>" +
-      "</div>";
-    container.innerHTML = html;
+        '</div>' +
+      '</div>';
+    return;
+  }
+}
+
+/* Layar pertanyaan: kerangka dibangun sekali (saat berganti), isi diperbarui di tempat */
+function renderQuestionScreen(container, code, state, link){
+  const info = state.info;
+  const q = (state.questions||[]).find(x=>x.id===info.activeQ);
+  if(!q){ container.innerHTML='<div class="scr-msg">Menyiapkan pertanyaan…</div>'; container.__sig=null; return; }
+
+  const resp = (state.responses||{})[q.id] || {};
+  const tRem = info.timerEnds ? (info.timerEnds - Date.now()) : null;
+  const timerActive = tRem!==null && tRem>0;
+  const show = info.timerEnds ? (tRem<=0) : (info.showResults!==false);
+
+  const sig = [q.id, show?"1":"0", q.type, q.title||"", q.image?"img":"", (q.options||[]).join("¤"), q.max||""].join("|");
+
+  if(container.__sig !== sig){
+    buildQuestionShell(container, code, q, show, link);
+    container.__sig = sig;
+    container.__wordEls = {};
+    container.__openIds = {};
+  }
+  updateQuestionBody(container, q, resp, show, timerActive, tRem);
+}
+
+function buildQuestionShell(container, code, q, show, link){
+  const meta = QTYPES[q.type] || { icon:"", label:q.type };
+  let body = "";
+
+  if(!show){
+    body =
+      '<div class="collecting">' +
+        '<div class="timer-big" id="__timer" style="display:none"></div>' +
+        '<div class="collecting-num" id="__collnum">0</div>' +
+        '<div class="collecting-lbl">jawaban masuk</div>' +
+        '<div class="collecting-hint" id="__collhint">Presenter akan menampilkan hasil…</div>' +
+      '</div>';
+  } else if(q.type==="poll" || q.type==="quiz"){
+    const opts = q.options || [];
+    body = '<div class="bars">' + opts.map(function(o,i){
+      const isC = q.type==="quiz" && q.correct===i;
+      const color = q.type==="quiz" ? (isC?"#17823f":"#c9c9c9") : PALETTE[i%PALETTE.length];
+      const cls = q.type==="quiz" ? (isC?"bar-correct":"bar-wrong") : "";
+      return '<div class="bar-row ' + cls + '">' +
+        '<div class="bar-label">' + esc(o) + (isC?' <span class="check">✔</span>':"") + '</div>' +
+        '<div class="bar-track"><div class="bar-fill" data-i="' + i + '" style="width:0%;background:' + color + '"></div></div>' +
+        '<div class="bar-val" data-i="' + i + '">0 <small>(0%)</small></div>' +
+      '</div>';
+    }).join("") + '</div>';
+  } else if(q.type==="wordcloud"){
+    body = '<div class="cloud" id="__cloud"></div>';
+  } else if(q.type==="scale"){
+    const max = q.max || 5;
+    body = '<div class="scale-wrap">' +
+      '<div class="scale-avg"><span id="__avg">0.00</span><small>rata-rata</small></div>' +
+      '<div class="scale-bars">' + Array.from({length:max},function(_,k){
+        const v=k+1;
+        return '<div class="scale-col">' +
+          '<div class="scale-c" data-v="' + v + '">0</div>' +
+          '<div class="scale-track"><div class="scale-fill" data-v="' + v + '" style="height:0%"></div></div>' +
+          '<div class="scale-n">' + v + '</div>' +
+        '</div>';
+      }).join("") + '</div>' +
+    '</div>';
+  } else if(q.type==="open"){
+    body = '<div class="cards" id="__cards"></div>';
+  }
+
+  const imgHTML = q.image ? '<img class="q-img" src="' + q.image + '" alt="">' : "";
+
+  container.innerHTML =
+    '<div class="scr-q">' +
+      '<div class="scr-qhead">' +
+        '<span class="scr-qtype">' + (meta.icon + " " + meta.label) + '</span>' +
+        '<span class="scr-qcount" id="__count">0 jawaban</span>' +
+      '</div>' +
+      '<h1 class="scr-qtitle">' + esc(q.title||"") + '</h1>' +
+      imgHTML +
+      '<div class="scr-qbody">' + body + '</div>' +
+      '<div class="joinbox">' +
+        '<div class="joinbox-txt">' +
+          '<div class="joinbox-label">Pindai untuk bergabung</div>' +
+          '<div class="joinbox-code">Kode: <b>' + esc(code) + '</b></div>' +
+        '</div>' +
+        '<div class="joinbox-qr" id="__qr"></div>' +
+      '</div>' +
+    '</div>';
+
+  const qrEl = container.querySelector("#__qr");
+  if(qrEl) renderQR(qrEl, link, 120);
+}
+
+function updateQuestionBody(container, q, resp, show, timerActive, tRem){
+  const nResp = Object.keys(resp).length;
+  const countEl = container.querySelector("#__count");
+  if(countEl){ const txt = nResp + " jawaban"; if(countEl.textContent!==txt){ countEl.textContent=txt; bump(countEl); } }
+
+  if(!show){
+    const cn = container.querySelector("#__collnum");
+    if(cn){ const t=String(nResp); if(cn.textContent!==t){ cn.textContent=t; bump(cn); } }
+    const tm = container.querySelector("#__timer");
+    const hint = container.querySelector("#__collhint");
+    if(timerActive && tm){ tm.style.display=""; tm.textContent="⏱ "+Math.ceil(tRem/1000); if(hint) hint.textContent="Waktu berjalan…"; }
+    else if(tm){ tm.style.display="none"; if(hint) hint.textContent="Presenter akan menampilkan hasil…"; }
     return;
   }
 
-  /* view === "question" */
-  const q = state.questions.find(x => x.id === info.activeQ);
-  if (!q) { container.innerHTML = '<div class="scr-msg">Menyiapkan pertanyaan…</div>'; return; }
-
-  const resp = state.responses[q.id] || {};
-  const nResp = Object.keys(resp).length;
-  const tRem = info.timerEnds ? (info.timerEnds - Date.now()) : null;
-  const timerActive = tRem !== null && tRem > 0;
-  // Jika timer aktif: sembunyikan hasil sampai waktu habis, lalu buka otomatis.
-  const show = info.timerEnds ? (tRem <= 0) : (info.showResults !== false);
-
-  let body = "";
-
-  if (!show) {
-    // Sembunyikan rincian; tampilkan hitung mundur / penghitung jawaban
-    body =
-      '<div class="collecting">' +
-        (timerActive ? '<div class="timer-big">⏱ ' + Math.ceil(tRem / 1000) + "</div>" : "") +
-        '<div class="collecting-num">' + nResp + "</div>" +
-        '<div class="collecting-lbl">jawaban masuk</div>' +
-        '<div class="collecting-hint">' + (timerActive ? "Waktu berjalan…" : "Presenter akan menampilkan hasil…") + "</div>" +
-      "</div>";
-  } else if (q.type === "poll" || q.type === "quiz") {
-    const opts = q.options || [];
-    const t = tallyOptions(resp, opts.length);
+  if(q.type==="poll" || q.type==="quiz"){
+    const t = tallyOptions(resp, (q.options||[]).length);
     const maxC = Math.max(1, ...t.counts);
-    body =
-      '<div class="bars">' +
-        opts.map((o, i) => {
-          const c = t.counts[i];
-          const pct = t.total ? Math.round((c / t.total) * 100) : 0;
-          const w = Math.round((c / maxC) * 100);
-          const isCorrect = q.type === "quiz" && q.correct === i;
-          const cls = q.type === "quiz" ? (isCorrect ? "bar-correct" : "bar-wrong") : "";
-          return (
-            '<div class="bar-row ' + cls + '">' +
-              '<div class="bar-label">' + esc(o) + (isCorrect ? ' <span class="check">✔</span>' : "") + "</div>" +
-              '<div class="bar-track"><div class="bar-fill" style="width:' + w + '%;background:' +
-                (q.type === "quiz" ? (isCorrect ? "#17823f" : "#c9c9c9") : PALETTE[i % PALETTE.length]) +
-              '"></div></div>' +
-              '<div class="bar-val">' + c + " <small>(" + pct + "%)</small></div>" +
-            "</div>"
-          );
-        }).join("") +
-      "</div>";
-  } else if (q.type === "wordcloud") {
-    const words = tallyWords(resp);
-    const maxC = Math.max(1, ...words.map(w => w.count));
-    body = '<div class="cloud">' +
-      (words.length ? words.slice(0, 40).map((w, i) => {
-        const size = 20 + Math.round((w.count / maxC) * 64);
-        const col = PALETTE[i % PALETTE.length];
-        return '<span class="cloud-w" style="font-size:' + size + 'px;color:' + col + '">' +
-          esc(w.text) + (w.count > 1 ? '<sup>' + w.count + '</sup>' : '') + "</span>";
-      }).join("") : '<div class="scr-msg">Menunggu jawaban…</div>') +
-    "</div>";
-  } else if (q.type === "scale") {
-    const max = q.max || 5;
-    const t = tallyScale(resp, max);
-    const maxC = Math.max(1, ...t.dist.slice(1));
-    body =
-      '<div class="scale-wrap">' +
-        '<div class="scale-avg"><span>' + t.avg.toFixed(2) + "</span><small>rata-rata</small></div>" +
-        '<div class="scale-bars">' +
-          Array.from({ length: max }, (_, k) => {
-            const v = k + 1, c = t.dist[v];
-            const h = Math.round((c / maxC) * 100);
-            return '<div class="scale-col">' +
-              '<div class="scale-c">' + c + "</div>" +
-              '<div class="scale-track"><div class="scale-fill" style="height:' + h + '%"></div></div>' +
-              '<div class="scale-n">' + v + "</div>" +
-            "</div>";
-          }).join("") +
-        "</div>" +
-      "</div>";
-  } else if (q.type === "open") {
-    const ans = openAnswers(resp);
-    body = '<div class="cards">' +
-      (ans.length ? ans.slice(0, 30).map(a =>
-        '<div class="card"><div class="card-t">' + esc(a.text) + "</div>" +
-        (a.name ? '<div class="card-n">— ' + esc(a.name) + "</div>" : "") + "</div>"
-      ).join("") : '<div class="scr-msg">Menunggu jawaban…</div>') +
-    "</div>";
+    (q.options||[]).forEach(function(o,i){
+      const c=t.counts[i]; const pct=t.total?Math.round(c/t.total*100):0; const w=Math.round(c/maxC*100);
+      const fill = container.querySelector('.bar-fill[data-i="'+i+'"]');
+      const val = container.querySelector('.bar-val[data-i="'+i+'"]');
+      if(fill) fill.style.width = w + "%";
+      if(val){ const changed = val.dataset.c !== String(c); val.innerHTML = c + ' <small>('+pct+'%)</small>'; val.dataset.c=String(c); if(changed) bump(val); }
+    });
+  } else if(q.type==="wordcloud"){
+    updateCloud(container, resp);
+  } else if(q.type==="scale"){
+    const max=q.max||5; const t=tallyScale(resp,max); const maxC=Math.max(1,...t.dist.slice(1));
+    const avg=container.querySelector("#__avg");
+    if(avg){ const a=t.avg.toFixed(2); if(avg.textContent!==a){ avg.textContent=a; bump(avg); } }
+    for(let v=1;v<=max;v++){
+      const c=t.dist[v]; const h=Math.round(c/maxC*100);
+      const fill=container.querySelector('.scale-fill[data-v="'+v+'"]'); if(fill) fill.style.height=h+"%";
+      const cc=container.querySelector('.scale-c[data-v="'+v+'"]'); if(cc && cc.textContent!==String(c)){ cc.textContent=c; bump(cc); }
+    }
+  } else if(q.type==="open"){
+    updateOpen(container, resp);
   }
+}
 
-  html =
-    '<div class="scr-q">' +
-      '<div class="scr-qhead">' +
-        '<span class="scr-qtype">' + (QTYPES[q.type] ? QTYPES[q.type].icon + " " + QTYPES[q.type].label : "") + "</span>" +
-        '<span class="scr-qcount">' + nResp + " jawaban</span>" +
-      "</div>" +
-      '<h1 class="scr-qtitle">' + esc(q.title || "") + "</h1>" +
-      '<div class="scr-qbody">' + body + "</div>" +
-      joinBox(false) +
-    "</div>";
+function updateCloud(container, resp){
+  const cloud = container.querySelector("#__cloud"); if(!cloud) return;
+  const words = tallyWords(resp);
+  const maxC = Math.max(1, ...words.map(function(w){return w.count;}));
+  const cache = container.__wordEls || (container.__wordEls={});
+  const seen = {};
+  words.forEach(function(w){
+    const key = w.text.toLowerCase(); seen[key]=true;
+    const size = 20 + Math.round(w.count/maxC*60);
+    let el = cache[key];
+    if(!el){
+      el = container.ownerDocument.createElement("span");
+      el.className = "cloud-w cloud-chip pop";
+      el.style.background = PALETTE[hashStr(key)%PALETTE.length];
+      cloud.appendChild(el);
+      cache[key]=el;
+    }
+    el.style.fontSize = size + "px";
+    if(el.dataset.cnt !== String(w.count)){
+      el.innerHTML = esc(w.text) + (w.count>1 ? '<sup>'+w.count+'</sup>' : "");
+      el.dataset.cnt = String(w.count);
+      bump(el);
+    }
+  });
+  Object.keys(cache).forEach(function(k){ if(!seen[k]){ cache[k].remove(); delete cache[k]; } });
+}
 
-  container.innerHTML = html;
-  const qrEl = container.querySelector("#scrQR");
-  if (qrEl) renderQR(qrEl, link, 120);
+function updateOpen(container, resp){
+  const wrap = container.querySelector("#__cards"); if(!wrap) return;
+  const cache = container.__openIds || (container.__openIds={});
+  const entries = Object.keys(resp)
+    .map(function(k){ return { k:k, v:resp[k].v, name:resp[k].name, ts:resp[k].ts }; })
+    .filter(function(e){ return String(e.v||"").trim()!==""; })
+    .sort(function(a,b){ return (a.ts||0)-(b.ts||0); });
+  entries.forEach(function(e){
+    if(cache[e.k]) return;
+    const card = container.ownerDocument.createElement("div");
+    card.className = "card pop";
+    card.innerHTML = '<div class="card-t">' + esc(e.v) + '</div>' + (e.name ? '<div class="card-n">— ' + esc(e.name) + '</div>' : "");
+    wrap.insertBefore(card, wrap.firstChild);
+    cache[e.k] = card;
+  });
 }
