@@ -268,3 +268,5 @@ label{font-weight:600;font-size:.9rem;color:var(--green-dark);display:block;marg
   background:var(--green-light);border:1px solid var(--line);border-radius:12px;
   padding:8px 12px;margin-bottom:10px}
 .join-user span{font-weight:600;color:var(--green-dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.board-pts small{color:var(--muted);font-weight:500;font-size:.7em}

@@ -230,7 +230,7 @@
   function submit(q, value) {
     if (q.type === "wordcloud") {
       // Jejak pendapat bersifat anonim: tidak menyertakan nama peserta. Boleh kirim berapa pun.
-      db.ref("rooms/" + code + "/responses/" + q.id).push({ v: value, ts: Date.now() });
+      db.ref("rooms/" + code + "/responses/" + q.id).push({ v: value, ts: stamp() });
       wcCounts[q.id] = (wcCounts[q.id] || 0) + 1;
       const inp = document.getElementById("wc");
       if (inp) { inp.value = ""; inp.focus(); }
@@ -239,7 +239,7 @@
       return;
     }
     db.ref("rooms/" + code + "/responses/" + q.id + "/" + me.pid).set({
-      v: value, name: me.name, ts: Date.now()
+      v: value, name: me.name, ts: stamp()
     });
     answered[q.id] = true;
     const saved = lsGet("yhasb_answered_" + code, {});

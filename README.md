@@ -74,6 +74,7 @@ Selesai. 🎉
 8. **Ekspor Excel**: kapan saja, tekan **⬇️ Ekspor Excel** di kotak "Undang Peserta" untuk mengunduh seluruh hasil sesi (ringkasan, rincian tiap pertanyaan, daftar peserta, dan papan skor) sebagai berkas `.xlsx` — cocok untuk dokumentasi rapat.
 9. **Gambar pada pertanyaan**: saat membuat pertanyaan Polling/Kuis, ada bagian **Gambar (opsional)** untuk mengunggah gambar (otomatis dikecilkan). Gambar tampil di layar utama dan di HP peserta.
 10. **Kuis**: untuk pertanyaan kuis, hasil (dan jawaban benar) **disembunyikan otomatis** saat ditampilkan; tekan **👁️ Tampilkan Hasil** atau pakai **Timer** untuk membukanya.
+11. **Skor kuis (cepat & tepat)**: jawaban **benar = 100 poin**; **salah = 0** (walau cepat). Ada **bonus kecepatan** bagi yang benar, diurutkan dari tercepat: **+50, +40, +30, +20, +10** poin (peserta ke-6 dan seterusnya +0). Waktu jawaban memakai **jam server** agar adil untuk semua perangkat. Lihat peringkat di **🏆 Papan Skor**.
 
 **Peserta**
 - Pindai QR atau buka tautan undangan → **ketik nama sendiri** → jawab pertanyaan yang aktif dari HP masing-masing. Tersedia tombol **Keluar** untuk meninggalkan sesi (mis. agar perangkat dipakai peserta lain).

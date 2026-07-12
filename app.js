@@ -30,6 +30,13 @@ function uid() {
   return "p-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 }
 
+/* Waktu server Firebase agar urutan jawaban adil lintas perangkat.
+   (Fallback ke jam lokal bila ServerValue tak tersedia, mis. saat pengujian.) */
+function stamp() {
+  try { return firebase.database.ServerValue.TIMESTAMP; }
+  catch (e) { return Date.now(); }
+}
+
 function lsGet(key, def) {
   try { const v = localStorage.getItem(key); return v == null ? def : JSON.parse(v); }
   catch (e) { return def; }
@@ -103,16 +110,29 @@ function openAnswers(responses) {
 function computeLeaderboard(questions, allResponses, participants) {
   const scores = {}; // pid -> {name, points, correct}
   const nameOf = pid => (participants && participants[pid] && participants[pid].name) || "Peserta";
+  const tsNum = r => (r && typeof r.ts === "number") ? r.ts : Infinity; // ts belum tuntas → paling belakang
+
   questions.filter(q => q.type === "quiz").forEach(q => {
     const resp = (allResponses && allResponses[q.id]) || {};
+
+    // Catat semua yang menjawab (agar tetap muncul di papan), kumpulkan yang BENAR + waktunya
+    const correct = [];
     Object.keys(resp).forEach(pid => {
       if (!scores[pid]) scores[pid] = { name: nameOf(pid), points: 0, correct: 0 };
       if (typeof q.correct === "number" && resp[pid].v === q.correct) {
-        scores[pid].points += 1000;
-        scores[pid].correct += 1;
+        correct.push({ pid, ts: tsNum(resp[pid]) });
       }
     });
+
+    // Urutkan dari tercepat; benar = 100 poin + bonus kecepatan (50,40,30,20,10, lalu 0)
+    correct.sort((a, b) => a.ts - b.ts);
+    correct.forEach((c, i) => {
+      const bonus = Math.max(0, 50 - i * 10);
+      scores[c.pid].points += 100 + bonus;
+      scores[c.pid].correct += 1;
+    });
   });
+
   return Object.values(scores).sort((a, b) => b.points - a.points);
 }
 
@@ -296,7 +316,7 @@ function renderScreenInto(container, code, state, opts){
             '<div class="board-row rank-' + (i+1) + '">' +
               '<span class="board-rank">' + (i+1) + '</span>' +
               '<span class="board-name">' + esc(row.name) + '</span>' +
-              '<span class="board-pts">' + row.points + ' poin</span>' +
+              '<span class="board-pts">' + row.points + ' poin <small>(' + row.correct + ' benar)</small></span>' +
             '</div>'
           ).join("") : '<div class="scr-msg">Belum ada skor.</div>') +
         '</div>' +
