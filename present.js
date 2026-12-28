@@ -1,7 +1,7 @@
 /* =====================================================================
    present.js — Layar utama (proyektor), hanya membaca (read-only)
    ===================================================================== */
-(function () {
+authReady.then(function () {
   const host = document.getElementById("host");
   const code = (qs("s") || "").toUpperCase();
 
@@ -24,4 +24,4 @@
     }
     mountScreen(host, code);
   });
-})();
+});

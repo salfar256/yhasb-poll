@@ -1,7 +1,7 @@
 /* =====================================================================
    admin.js — Panel presenter
    ===================================================================== */
-(function () {
+authReady.then(function () {
   const el = id => document.getElementById(id);
   let code = null;
   let info = null;
@@ -26,6 +26,16 @@
 
     el("btnCreate").onclick = createSession;
     el("newTitle").addEventListener("keydown", e => { if (e.key === "Enter") createSession(); });
+
+    el("packWrap").innerHTML =
+      '<div class="section-t">Atau pakai paket kuis siap pakai</div>' +
+      PAKET_KUIS.map((p, i) =>
+        '<button class="btn gold pack-btn" style="width:100%;margin-top:6px" data-i="' + i + '">🏆 ' +
+          esc(p.title) + " (" + p.questions.length + " soal)</button>"
+      ).join("");
+    el("packWrap").querySelectorAll(".pack-btn").forEach(b => {
+      b.onclick = () => createFromPack(PAKET_KUIS[+b.dataset.i]);
+    });
 
     const sessions = lsGet("yhasb_sessions", []);
     const wrap = el("resumeWrap");
@@ -57,15 +67,34 @@
   }
 
   function createSession() {
-    const title = el("newTitle").value.trim() || "Sesi YHASB";
+    createRoom(el("newTitle").value.trim() || "Sesi YHASB", null);
+  }
+
+  /* Buat ruang yang langsung berisi soal dari paket-kuis.js */
+  function createFromPack(pack) {
+    const qs = {};
+    pack.questions.forEach((q, i) => {
+      qs["soal" + String(i + 1).padStart(2, "0")] = Object.assign({ order: i + 1 }, q);
+    });
+    createRoom(el("newTitle").value.trim() || pack.title, qs);
+  }
+
+  function rememberSession(c, title) {
+    const sessions = lsGet("yhasb_sessions", []);
+    if (sessions.some(s => s.code === c)) return;
+    sessions.push({ code: c, title: title, createdAt: Date.now() });
+    lsSet("yhasb_sessions", sessions);
+  }
+
+  function createRoom(title, qs) {
     const c = genCode(6);
-    db.ref("rooms/" + c + "/info").set({
+    const room = { info: {
       title: title, view: "lobby", activeQ: null,
       showResults: true, locked: false, createdAt: Date.now()
-    }).then(() => {
-      const sessions = lsGet("yhasb_sessions", []);
-      sessions.push({ code: c, title: title, createdAt: Date.now() });
-      lsSet("yhasb_sessions", sessions);
+    } };
+    if (qs) room.questions = qs;
+    db.ref("rooms/" + c).set(room).then(() => {
+      rememberSession(c, title);
       location.href = "admin.html?s=" + c;
     }).catch(err => alert("Gagal membuat sesi: " + err.message));
   }
@@ -86,6 +115,7 @@
     db.ref("rooms/" + code + "/info").on("value", s => {
       info = s.val();
       if (!info) { alert("Sesi tidak ditemukan."); location.href = "admin.html"; return; }
+      rememberSession(code, info.title); // sesi yang dibuka lewat tautan ikut tersimpan di daftar
       renderShare();
       renderControl();
     });
@@ -184,7 +214,7 @@
           '<span class="qi-ic">' + meta.icon + "</span>" +
           '<div class="qi-main">' +
             '<div class="qi-title">' + (idx + 1) + ". " + esc(q.title || "(tanpa teks)") + "</div>" +
-            '<div class="qi-type">' + esc(meta.label) + (active ? " • sedang tampil" : "") + "</div>" +
+            '<div class="qi-type">' + esc(meta.label) + levelBadge(q) + (active ? " • sedang tampil" : "") + "</div>" +
           "</div>" +
           '<div class="qi-acts">' +
             '<button class="iconbtn act-up" title="Naik">▲</button>' +
@@ -230,7 +260,7 @@
   /* ================= Form tambah/ubah ================= */
   function resetForm(keepType) {
     editingId = null;
-    form = { type: keepType || "poll", title: "", options: ["", ""], correct: 0, max: 5, image: null };
+    form = { type: keepType || "poll", title: "", options: ["", ""], correct: 0, max: 5, image: null, level: "" };
   }
 
   /* Kecilkan & kompres gambar di sisi klien agar hemat penyimpanan */
@@ -266,7 +296,8 @@
       options: (q.options && q.options.slice()) || ["", ""],
       correct: typeof q.correct === "number" ? q.correct : 0,
       max: q.max || 5,
-      image: q.image || null
+      image: q.image || null,
+      level: q.level || ""
     };
     if (form.options.length < 2) form.options = ["", ""];
     renderForm();
@@ -292,6 +323,12 @@
           "</div>"
         ).join("") + "</div>" +
         '<button class="btn ghost sm" id="addOpt" type="button">+ Tambah pilihan</button>' +
+        (form.type === "quiz"
+          ? '<label style="margin-top:12px">Tingkat kesulitan</label><select id="lvlSel">' +
+              '<option value="">Tanpa tingkat (100 poin)</option>' +
+              Object.keys(LEVELS).map(k => '<option value="' + k + '"' + (form.level === k ? " selected" : "") + ">" +
+                LEVELS[k].label + " (" + LEVELS[k].points + " poin)</option>").join("") + "</select>"
+          : "") +
         '<label style="margin-top:12px">Gambar (opsional)</label>' +
         '<input type="file" id="imgIn" accept="image/*">' +
         (form.image ? '<div class="img-prev"><img src="' + form.image + '"><button class="btn ghost sm" type="button" id="imgDel">🗑️ Hapus gambar</button></div>' : "");
@@ -340,6 +377,7 @@
         r.onchange = e => { form.correct = +e.target.dataset.i; };
       });
       el("addOpt").onclick = () => { if (form.options.length < 8) { form.options.push(""); renderForm(); } };
+      if (el("lvlSel")) el("lvlSel").onchange = e => { form.level = e.target.value; };
       const imgIn = el("imgIn");
       if (imgIn) imgIn.onchange = e => {
         const f = e.target.files && e.target.files[0];
@@ -371,6 +409,7 @@
       data.options = opts;
       if (form.type === "quiz") data.correct = Math.min(form.correct, opts.length - 1);
       data.image = form.image || null;
+      data.level = form.type === "quiz" ? (form.level || null) : null;
     } else if (form.type === "scale") {
       data.max = form.max || 5;
     }
@@ -455,4 +494,4 @@
       activate(questions[idx - 1].id);
     };
   }
-})();
+});

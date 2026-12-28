@@ -128,7 +128,7 @@ label{font-weight:600;font-size:.9rem;color:var(--green-dark);display:block;marg
 .choice{display:block;width:100%;text-align:left;border:1.5px solid var(--line);
   background:#fff;border-radius:12px;padding:16px;margin-bottom:10px;font-size:1.05rem;
   cursor:pointer;transition:.1s;font-family:inherit}
-.choice:hover{border-color:var(--green);background:var(--green-light)}
+@media(hover:hover){.choice:hover{border-color:var(--green);background:var(--green-light)}}
 .choice.picked{border-color:var(--green);background:var(--green);color:#fff}
 .scale-pick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
 .scale-pick button{width:56px;height:56px;border-radius:12px;border:1.5px solid var(--line);
@@ -270,3 +270,9 @@ label{font-weight:600;font-size:.9rem;color:var(--green-dark);display:block;marg
 .join-user span{font-weight:600;color:var(--green-dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .board-pts small{color:var(--muted);font-weight:500;font-size:.7em}
+
+/* tingkat kesulitan kuis */
+.lvl{display:inline-block;border-radius:999px;padding:.15em .7em;margin-left:6px;font-size:.85em;font-weight:700;white-space:nowrap}
+.lvl-mudah{background:#e8f5ec;color:#0f5c2e}
+.lvl-sedang{background:#f3d99a;color:#5a3f04}
+.lvl-sulit{background:#fbdcd8;color:#8f2115}

@@ -6,6 +6,12 @@
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 
+/* Login anonim: aturan database hanya mengizinkan pengguna yang sudah masuk.
+   Bila login gagal, halaman tetap jalan; database yang akan menolak bila perlu. */
+const authReady = (typeof firebase.auth === "function")
+  ? firebase.auth().signInAnonymously().catch(function (e) { console.warn("Login anonim gagal:", e.message); })
+  : Promise.resolve();
+
 /* ---------------------- Utilitas dasar ---------------------- */
 function qs(name) { return new URLSearchParams(location.search).get(name); }
 
@@ -53,6 +59,18 @@ const QTYPES = {
   scale:     { label: "Skala Penilaian",             icon: "📈" },
   open:      { label: "Pertanyaan Terbuka",          icon: "💬" }
 };
+
+/* Tingkat kesulitan kuis dan poin dasarnya. Soal tanpa tingkat = 100 poin. */
+const LEVELS = {
+  mudah:  { label: "Mudah",  points: 100 },
+  sedang: { label: "Sedang", points: 150 },
+  sulit:  { label: "Sulit",  points: 200 }
+};
+function basePoints(q) { return LEVELS[q.level] ? LEVELS[q.level].points : 100; }
+function levelBadge(q) {
+  const L = q.type === "quiz" && LEVELS[q.level];
+  return L ? ' <span class="lvl lvl-' + q.level + '">' + L.label + " · " + L.points + " poin</span>" : "";
+}
 
 /* Palet warna untuk grafik & word cloud (nuansa hijau–emas) */
 const PALETTE = ["#17823f", "#2e9e4f", "#d9a441", "#0f5c2e", "#4bb36b", "#c78a2a", "#66c184", "#e6b84f"];
@@ -124,11 +142,11 @@ function computeLeaderboard(questions, allResponses, participants) {
       }
     });
 
-    // Urutkan dari tercepat; benar = 100 poin + bonus kecepatan (50,40,30,20,10, lalu 0)
+    // Urutkan dari tercepat; benar = poin dasar sesuai tingkat + bonus kecepatan (50,40,30,20,10, lalu 0)
     correct.sort((a, b) => a.ts - b.ts);
     correct.forEach((c, i) => {
       const bonus = Math.max(0, 50 - i * 10);
-      scores[c.pid].points += 100 + bonus;
+      scores[c.pid].points += basePoints(q) + bonus;
       scores[c.pid].correct += 1;
     });
   });
@@ -336,7 +354,7 @@ function renderQuestionScreen(container, code, state, link){
   const timerActive = tRem!==null && tRem>0;
   const show = info.timerEnds ? (tRem<=0) : (info.showResults!==false);
 
-  const sig = [q.id, show?"1":"0", q.type, q.title||"", q.image?"img":"", (q.options||[]).join("¤"), q.max||""].join("|");
+  const sig = [q.id, show?"1":"0", q.type, q.title||"", q.image?"img":"", (q.options||[]).join("¤"), q.max||"", q.level||""].join("|");
 
   if(container.__sig !== sig){
     buildQuestionShell(container, code, q, show, link);
@@ -395,7 +413,7 @@ function buildQuestionShell(container, code, q, show, link){
   container.innerHTML =
     '<div class="scr-q">' +
       '<div class="scr-qhead">' +
-        '<span class="scr-qtype">' + (meta.icon + " " + meta.label) + '</span>' +
+        '<span class="scr-qtype">' + (meta.icon + " " + meta.label) + levelBadge(q) + '</span>' +
         '<span class="scr-qcount" id="__count">0 jawaban</span>' +
       '</div>' +
       '<h1 class="scr-qtitle">' + esc(q.title||"") + '</h1>' +
