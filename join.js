@@ -1,7 +1,7 @@
 /* =====================================================================
    join.js — Halaman peserta
    ===================================================================== */
-(function () {
+authReady.then(function () {
   const stage = document.getElementById("stage");
   const titleEl = document.getElementById("roomTitle");
   const code = (qs("s") || "").toUpperCase();
@@ -186,7 +186,7 @@
 
     stage.innerHTML =
       '<div class="join-card card-box">' +
-        '<div class="j-qtype">' + esc(t) + "</div>" +
+        '<div class="j-qtype">' + esc(t) + levelBadge(q) + "</div>" +
         '<div class="j-qtitle">' + esc(q.title || "") + "</div>" +
         imgHtml +
         timerHtml +
@@ -272,4 +272,4 @@
     stage.innerHTML = '<div class="join-card card-box"><div class="msg-err">' + htmlMsg + "</div>" +
       '<a class="btn ghost" style="width:100%;margin-top:12px" href="index.html">Kembali</a></div>';
   }
-})();
+});

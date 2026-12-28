@@ -55,7 +55,9 @@ const firebaseConfig = {
 
 ## Langkah 4 — Kunci aturan keamanan (disarankan)
 
-Kembali ke **Realtime Database → Rules**, ganti isinya dengan isi file **`database.rules.json`**, lalu **Publish**. Aturan ini membatasi akses hanya pada cabang `rooms` (data aplikasi), dan mencegah aturan "test mode" kedaluwarsa dalam 30 hari.
+Kembali ke **Realtime Database → Rules**, ganti isinya dengan isi file **`database.rules.json`**, lalu **Publish**. Aturan ini mewajibkan login anonim (otomatis, peserta tidak perlu apa-apa), mencegah orang melihat daftar kode sesi, dan mencegah satu sesi dihapus utuh.
+
+> **Urutan penting:** aktifkan dulu **Authentication → Sign-in method → Anonymous**, pastikan versi aplikasi terbaru sudah tayang, baru publikasikan aturan ini.
 
 Selesai. 🎉
 
@@ -74,7 +76,8 @@ Selesai. 🎉
 8. **Ekspor Excel**: kapan saja, tekan **⬇️ Ekspor Excel** di kotak "Undang Peserta" untuk mengunduh seluruh hasil sesi (ringkasan, rincian tiap pertanyaan, daftar peserta, dan papan skor) sebagai berkas `.xlsx` — cocok untuk dokumentasi rapat.
 9. **Gambar pada pertanyaan**: saat membuat pertanyaan Polling/Kuis, ada bagian **Gambar (opsional)** untuk mengunggah gambar (otomatis dikecilkan). Gambar tampil di layar utama dan di HP peserta.
 10. **Kuis**: untuk pertanyaan kuis, hasil (dan jawaban benar) **disembunyikan otomatis** saat ditampilkan; tekan **👁️ Tampilkan Hasil** atau pakai **Timer** untuk membukanya.
-11. **Skor kuis (cepat & tepat)**: jawaban **benar = 100 poin**; **salah = 0** (walau cepat). Ada **bonus kecepatan** bagi yang benar, diurutkan dari tercepat: **+50, +40, +30, +20, +10** poin (peserta ke-6 dan seterusnya +0). Waktu jawaban memakai **jam server** agar adil untuk semua perangkat. Lihat peringkat di **🏆 Papan Skor**.
+11. **Skor kuis (cepat & tepat)**: jawaban **benar** mendapat poin dasar menurut tingkat soal: **Mudah 100, Sedang 150, Sulit 200** (tanpa tingkat = 100); **salah = 0** (walau cepat). Ada **bonus kecepatan** bagi yang benar, diurutkan dari tercepat: **+50, +40, +30, +20, +10** poin (peserta ke-6 dan seterusnya +0). Waktu jawaban memakai **jam server** agar adil untuk semua perangkat. Lihat peringkat di **🏆 Papan Skor**.
+12. **Paket kuis siap pakai**: di halaman Presenter, tekan tombol emas **Kuis Guru & Ustadz MDIIA** untuk membuat ruang baru yang langsung berisi 10 soal. Soalnya bisa disunting di `paket-kuis.js`.
 
 **Peserta**
 - Pindai QR atau buka tautan undangan → **ketik nama sendiri** → jawab pertanyaan yang aktif dari HP masing-masing. Tersedia tombol **Keluar** untuk meninggalkan sesi (mis. agar perangkat dipakai peserta lain).
@@ -99,6 +102,7 @@ Selesai. 🎉
 | `present.html` + `present.js` | Layar utama/proyektor (read-only) |
 | `join.html` + `join.js` | Halaman peserta (gabung & menjawab) |
 | `app.js` | Fungsi bersama: Firebase, agregasi hasil, renderer layar |
+| `paket-kuis.js` | Paket soal siap pakai (Kuis MDIIA, 10 soal) |
 | `config.js` | Konfigurasi Firebase (**wajib diisi**) |
 | `style.css` | Tema hijau–emas YHASB |
 | `database.rules.json` | Aturan keamanan untuk Firebase |
